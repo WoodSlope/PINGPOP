@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23050505'/%3E%3Ccircle cx='13' cy='13' r='6' fill='%2362dce3'/%3E%3Ccircle cx='27' cy='13' r='6' fill='%2362dce3'/%3E%3Ccircle cx='13' cy='27' r='6' fill='%2362dce3'/%3E%3Ccircle cx='27' cy='27' r='6' fill='%2362dce3'/%3E%3C/svg%3E">
+  <title>PINGPOP | 线路波</title>
+  <style>
+    :root {
+      --bg: #050505;
+      --surface: #0d0d0d;
+      --surface-2: #151515;
+      --text: #f4f4f0;
+      --muted: #9c9c98;
+      --line: #30302f;
+      --lime: #c7ff00;
+      --lime-dark: #91bd00;
+      --pink: #ff52cf;
+      --cyan: #62dce3;
+      --danger: #ff7267;
+      --warning: #ffd45a;
+      --panel-radius: 30px;
+      --control-radius: 14px;
+      --font-sans: Arial, Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      color: var(--text);
+      background: var(--bg);
+      font-family: var(--font-sans);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--bg); }
+    body { margin: 0; min-width: 320px; min-height: 100dvh; background: var(--bg); }
+    button, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+
+    .shell { width: min(1180px, calc(100% - 36px)); margin: 0 auto; padding: 22px 0 54px; }
+    .topbar { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand-lockup { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+    .brand-name { color: var(--text); font-size: 22px; font-weight: 900; line-height: 1; }
+    .brand-cn { color: var(--muted); font-size: 13px; font-weight: 700; }
+    .brand-mark { display: grid; grid-template-columns: repeat(2, 16px); gap: 4px; flex: 0 0 auto; }
+    .brand-mark span { width: 16px; height: 16px; border-radius: 50%; background: var(--cyan); }
+
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(340px, .68fr); gap: 16px; align-items: stretch; }
+    .panel { border-radius: var(--panel-radius); overflow: hidden; }
+    .input-panel { min-height: 470px; display: flex; flex-direction: column; padding: 34px; color: #050505; background: var(--lime); }
+    .config-panel { min-height: 470px; display: flex; flex-direction: column; padding: 28px; color: #050505; background: var(--pink); }
+    .panel-head { max-width: 680px; margin-bottom: 28px; }
+    h1 { max-width: 650px; margin: 0; font-size: clamp(48px, 6.3vw, 82px); font-weight: 950; line-height: .91; letter-spacing: 0; }
+    .panel-head p { max-width: 470px; margin: 16px 0 0; font-size: 15px; font-weight: 650; line-height: 1.55; }
+    .field-label { display: block; margin-bottom: 9px; font-size: 13px; font-weight: 850; }
+    textarea { width: 100%; min-height: 168px; flex: 1 1 auto; resize: vertical; border: 0; border-radius: var(--control-radius); padding: 15px 17px; color: var(--text); background: #080808; box-shadow: inset 0 0 0 1px #080808; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; outline: none; }
+    textarea:focus { box-shadow: inset 0 0 0 2px var(--cyan), 0 0 0 3px rgb(5 5 5 / .16); }
+    .input-meta { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: 12px; font-weight: 700; }
+    #url-count { flex: 0 0 auto; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .route-live { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 850; }
+    .pulse { width: 10px; height: 10px; flex: 0 0 auto; border-radius: 50%; background: #050505; box-shadow: 0 0 0 4px rgb(5 5 5 / .12); }
+    .network-readout { margin-top: 18px; padding: 18px 0; border-top: 2px solid #050505; border-bottom: 2px solid #050505; }
+    .ip-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 16px; }
+    .ip-row span { font-size: 11px; font-weight: 850; }
+    .ip-row strong { min-width: 0; overflow-wrap: anywhere; text-align: right; font-family: var(--font-mono); font-size: 17px; font-variant-numeric: tabular-nums; }
+    .geo-mark { margin-top: 9px; font-size: 12px; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+    .field label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 850; }
+    select { width: 100%; height: 44px; border: 2px solid #050505; border-radius: var(--control-radius); padding: 0 12px; color: var(--text); background: #050505; font-weight: 750; outline: none; }
+    select:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgb(98 220 227 / .34); }
+    .actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 14px; }
+    .btn { min-height: 48px; border: 2px solid #050505; border-radius: var(--control-radius); padding: 0 17px; font-weight: 900; white-space: nowrap; transition: transform .14s ease, background .14s ease, color .14s ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px) scale(.99); }
+    .btn:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+    .btn:disabled { cursor: not-allowed; opacity: .5; transform: none; }
+    .btn-primary, .btn-stop { color: var(--text); background: #050505; }
+    .btn-primary:hover, .btn-stop:hover { color: #050505; background: var(--cyan); }
+    .btn-secondary { color: #050505; background: transparent; }
+    .btn-secondary:hover { color: var(--text); background: #050505; }
+    .notice { margin: auto 0 0; padding-top: 18px; color: rgb(5 5 5 / .72); font-size: 11px; font-weight: 700; line-height: 1.5; }
+
+    .error { margin-top: 16px; padding: 14px 17px; color: #170504; background: var(--danger); border-radius: var(--control-radius); font-size: 13px; font-weight: 800; }
+    .result-section { margin-top: 32px; }
+    .statusbar { min-height: 52px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 0 4px 13px; }
+    .statusbar h2 { margin: 0; font-size: clamp(26px, 3vw, 38px); font-weight: 950; line-height: 1; }
+    #summary { max-width: 680px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; line-height: 1.45; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .progress { display: none; height: 5px; overflow: hidden; border-radius: 999px; background: var(--surface-2); }
+    .progress.active { display: block; }
+    .progress::after { content: ""; display: block; width: 32%; height: 100%; border-radius: inherit; background: var(--lime); animation: loading 1.05s infinite ease-in-out; }
+    @keyframes loading { from { transform: translateX(-110%); } to { transform: translateX(420%); } }
+    .results { margin-top: 10px; border: 1px solid var(--line); border-radius: var(--panel-radius); background: var(--surface); overflow: hidden; }
+    .empty { min-height: 230px; display: grid; place-content: center; padding: 34px; color: var(--muted); text-align: center; }
+    .empty strong { display: block; margin-bottom: 8px; color: var(--text); font-size: 20px; }
+    .loading-state { min-height: 230px; padding: 26px; }
+    .skeleton-row { display: grid; grid-template-columns: 2fr repeat(4, .55fr) .5fr; gap: 18px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); }
+    .skeleton-row:last-child { border-bottom: 0; }
+    .skeleton { height: 10px; border-radius: 999px; background: #292928; overflow: hidden; }
+    .skeleton::after { content: ""; display: block; width: 40%; height: 100%; background: #3a3a38; animation: shimmer 1.1s infinite ease-in-out; }
+    @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; min-width: 900px; border-collapse: collapse; }
+    th { height: 46px; padding: 0 15px; color: var(--muted); background: #111110; border-bottom: 1px solid var(--line); font-size: 10px; font-weight: 850; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    td { height: 72px; padding: 10px 15px; border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr { transition: background .16s ease; }
+    tbody tr:hover { background: #151514; }
+    tbody tr.best { background: var(--lime); color: #050505; }
+    tbody tr.best .url small { color: rgb(5 5 5 / .65); }
+    .url { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-size: 13px; font-weight: 850; }
+    .url small { display: block; margin: 5px 0 0 34px; color: var(--muted); font-family: var(--font-mono); font-size: 10px; font-weight: 500; }
+    .rank { display: inline-grid; place-items: center; width: 25px; height: 25px; margin-right: 9px; border-radius: 50%; color: #050505; background: var(--cyan); font-family: var(--font-mono); font-size: 10px; font-weight: 900; }
+    tr.best .rank { color: var(--text); background: #050505; }
+    .badge { display: inline-block; min-width: 58px; border-radius: 999px; padding: 5px 8px; font-family: var(--font-sans); font-size: 10px; font-weight: 900; text-align: center; }
+    .good { color: #050505; background: var(--lime); }
+    .warn { color: #050505; background: var(--warning); }
+    .bad { color: #190403; background: var(--danger); }
+    tr.best .badge { color: var(--text); background: #050505; }
+    .footer-note { margin: 15px 4px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: 1fr; }
+      .input-panel, .config-panel { min-height: auto; }
+      .input-panel { padding: 28px; }
+      .config-panel { padding: 26px; }
+      textarea { min-height: 190px; }
+      .notice { margin-top: 22px; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { width: min(100% - 20px, 1180px); padding-top: 14px; }
+      .topbar { min-height: 52px; }
+      .brand-name { font-size: 19px; }
+      .brand-mark { grid-template-columns: repeat(2, 13px); gap: 3px; }
+      .brand-mark span { width: 13px; height: 13px; }
+      .panel { border-radius: 22px; }
+      .input-panel { padding: 24px 20px 20px; }
+      .config-panel { padding: 22px 20px; }
+      h1 { font-size: clamp(43px, 14vw, 66px); }
+      .panel-head { margin-bottom: 22px; }
+      .panel-head p { font-size: 14px; }
+      .settings { grid-template-columns: 1fr; }
+      .statusbar { align-items: flex-start; flex-direction: column; gap: 7px; }
+      #summary { text-align: left; }
+      .results { border-radius: 22px; }
+      .table-wrap { overflow: visible; }
+      table, tbody { display: block; min-width: 0; }
+      thead { display: none; }
+      tbody { padding: 10px; }
+      tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--control-radius); overflow: hidden; }
+      tbody tr:last-child { margin-bottom: 0; }
+      tbody tr.best { border-color: var(--lime); }
+      td { display: flex; min-width: 0; height: auto; min-height: 54px; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: right; }
+      td::before { content: attr(data-label); color: var(--muted); font-family: var(--font-sans); font-size: 9px; font-weight: 850; }
+      tr.best td::before { color: rgb(5 5 5 / .62); }
+      td:first-child { grid-column: 1 / -1; border-right: 0; text-align: left; }
+      td:first-child::before { display: none; }
+      td:nth-child(even) { border-right: 1px solid var(--line); }
+      td:nth-child(odd) { border-right: 0; }
+      td:nth-last-child(-n + 2) { border-bottom: 0; }
+      .url { max-width: none; white-space: normal; overflow-wrap: anywhere; }
+      .url small { margin-left: 34px; }
+      .skeleton-row { grid-template-columns: 1.7fr .7fr; }
+      .skeleton-row .skeleton:nth-child(n + 3) { display: none; }
+    }
+
+    @media (max-width: 420px) {
+      .brand-lockup { gap: 8px; }
+      .brand-cn { font-size: 11px; }
+      .input-meta { align-items: flex-start; flex-direction: column; gap: 5px; }
+      .actions { grid-template-columns: 1fr; }
+      .btn { width: 100%; }
+      .ip-row { grid-template-columns: 1fr; gap: 5px; }
+      .ip-row strong { text-align: left; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <span class="brand-name">PINGPOP</span>
+        <span class="brand-cn">线路波</span>
+      </div>
+      <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    </header>
+
+    <section class="workspace" aria-label="线路测速配置">
+      <div class="panel input-panel">
+        <div class="panel-head">
+          <h1>测出你的最快线路</h1>
+          <p>粘贴地址，比较当前浏览器代理下的响应速度与稳定性。</p>
+        </div>
+        <label class="field-label" for="urls">测试地址</label>
+        <textarea id="urls" spellcheck="false">https://api.shuaiapi.com/
+https://oai.sb/
+https://api.oai.sb/
+https://cdn.shuaiapi.com/</textarea>
+        <div class="input-meta">
+          <span>每行一个地址，未填写协议时默认使用 HTTPS</span>
+          <span id="url-count">4 / 20</span>
+        </div>
+      </div>
+
+      <aside class="panel config-panel" aria-label="测试参数和当前线路">
+        <div class="route-live"><span class="pulse"></span>浏览器当前线路</div>
+        <div class="network-readout">
+          <div class="ip-row">
+            <span>出口 IP</span>
+            <strong id="external-ip">查询中...</strong>
+          </div>
+          <div class="geo-mark" id="external-geo">正在识别位置与运营商...</div>
+        </div>
+        <div class="settings">
+          <div class="field">
+            <label for="runs">测试次数</label>
+            <select id="runs">
+              <option value="3">3 次，快速</option>
+              <option value="5" selected>5 次，推荐</option>
+              <option value="10">10 次，稳定</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="timeout">单次超时</label>
+            <select id="timeout">
+              <option value="5000">5 秒</option>
+              <option value="10000" selected>10 秒</option>
+              <option value="15000">15 秒</option>
+            </select>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="start">开始测速</button>
+          <button class="btn btn-stop" id="stop" type="button" hidden>停止</button>
+          <button class="btn btn-secondary" id="clear" type="button">清空地址</button>
+        </div>
+        <p class="notice">请求从当前浏览器发出并跟随代理规则。这里测量 HTTP 总耗时，不是 ICMP Ping；浏览器跨域限制下无法读取目标状态码。</p>
+      </aside>
+    </section>
+
+    <div id="error" class="error" role="alert" hidden></div>
+
+    <section class="result-section" aria-live="polite">
+      <div class="statusbar">
+        <h2>测试结果</h2>
+        <div id="summary">等待开始测速</div>
+      </div>
+      <div id="progress" class="progress"></div>
+      <div class="results" id="results-panel">
+        <div id="empty" class="empty"><div><strong>还没有结果</strong>输入地址后点击“开始测速”</div></div>
+        <div id="loading-state" class="loading-state" hidden aria-label="正在生成测试结果">
+          <div class="skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+          <div class="skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+          <div class="skeleton-row"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+        </div>
+        <div class="table-wrap">
+          <table id="table" hidden>
+            <thead><tr><th>线路</th><th>可用率</th><th>平均</th><th>最低</th><th>P95</th><th>波动</th><th>状态</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="footer-note">结果用于比较当前网络条件下的相对表现。代理分流时，请确保被测域名、ipinfo.io 和 api64.ipify.org 使用同一条代理规则。</p>
+    </section>
+  </main>
+
+  <script>
+    const els = {
+      urls: document.querySelector('#urls'),
+      urlCount: document.querySelector('#url-count'),
+      runs: document.querySelector('#runs'),
+      timeout: document.querySelector('#timeout'),
+      start: document.querySelector('#start'),
+      stop: document.querySelector('#stop'),
+      clear: document.querySelector('#clear'),
+      error: document.querySelector('#error'),
+      summary: document.querySelector('#summary'),
+      progress: document.querySelector('#progress'),
+      empty: document.querySelector('#empty'),
+      loading: document.querySelector('#loading-state'),
+      table: document.querySelector('#table'),
+      tbody: document.querySelector('#tbody'),
+      externalIp: document.querySelector('#external-ip'),
+      externalGeo: document.querySelector('#external-geo')
+    };
+
+    let currentExternalIp = null;
+    let currentExternalLocation = null;
+    let currentSession = 0;
+    const activeControllers = new Set();
+
+    async function fetchJson(url, timeoutMs = 7000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return await response.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function updateExternalIp() {
+      els.externalIp.textContent = '查询中...';
+      els.externalGeo.textContent = '正在识别位置与运营商...';
+      try {
+        const data = await fetchJson(`https://ipinfo.io/json?_=${Date.now()}`);
+        currentExternalIp = data.ip || null;
+        let country = data.country || null;
+        try {
+          if (country) country = new Intl.DisplayNames(['zh-CN'], { type: 'region' }).of(country) || country;
+        } catch {}
+        const locationParts = [country, data.region, data.city].filter(Boolean);
+        currentExternalLocation = locationParts.join(' / ') || null;
+        const orgMatch = String(data.org || '').match(/^(AS\d+)\s+(.+)$/);
+        const asn = orgMatch?.[1] || null;
+        const networkName = orgMatch?.[2] || data.org || null;
+        const networkParts = [networkName, asn].filter(Boolean).join(' / ');
+        els.externalIp.textContent = currentExternalIp || '无法获取';
+        els.externalGeo.textContent = [currentExternalLocation, networkParts].filter(Boolean).join(' | ') || '位置信息不可用';
+      } catch {
+        currentExternalLocation = null;
+        try {
+          const fallback = await fetchJson(`https://api64.ipify.org?format=json&_=${Date.now()}`, 5000);
+          currentExternalIp = fallback.ip || null;
+          els.externalIp.textContent = currentExternalIp || '无法获取';
+          els.externalGeo.textContent = '位置与运营商信息无法获取';
+        } catch {
+          currentExternalIp = null;
+          els.externalIp.textContent = '无法获取';
+          els.externalGeo.textContent = '位置与运营商信息无法获取';
+        }
+      }
+      return currentExternalIp;
+    }
+
+    function parseUrls() {
+      return [...new Set(els.urls.value
+        .split(/\n|,/)
+        .map(value => value.trim())
+        .filter(Boolean)
+        .map(value => /^https?:\/\//i.test(value) ? value : `https://${value}`))];
+    }
+
+    function updateUrlCount() {
+      const count = parseUrls().length;
+      els.urlCount.textContent = `${count} / 20`;
+      els.urlCount.style.color = count > 20 ? '#9b1010' : '';
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
+    }
+
+    function metric(value) {
+      return value == null ? '-' : `${value} ms`;
+    }
+
+    function quality(result) {
+      if (result.successRate === 100 && result.averageMs != null && result.averageMs < 500) return ['稳定', 'good'];
+      if (result.successRate >= 80) return ['可用', 'warn'];
+      return ['不稳定', 'bad'];
+    }
+
+    function render(results) {
+      els.tbody.innerHTML = results.map((result, index) => {
+        const [label, className] = quality(result);
+        const detail = result.lastError ? escapeHtml(result.lastError) : `${result.successCount}/${result.totalCount} 次请求完成`;
+        const bestClass = index === 0 && result.successRate >= 80 ? 'best' : '';
+        return `<tr class="${bestClass}">
+          <td class="url" title="${escapeHtml(result.url)}"><span class="rank">${String(index + 1).padStart(2, '0')}</span>${escapeHtml(result.url)}<small>${detail}</small></td>
+          <td data-label="可用率">${result.successRate}%</td>
+          <td data-label="平均">${metric(result.averageMs)}</td>
+          <td data-label="最低">${metric(result.minMs)}</td>
+          <td data-label="P95">${metric(result.p95Ms)}</td>
+          <td data-label="波动">${metric(result.jitterMs)}</td>
+          <td data-label="状态"><span class="badge ${className}" title="${escapeHtml(result.lastError || '')}">${label}</span></td>
+        </tr>`;
+      }).join('');
+      els.empty.hidden = true;
+      els.loading.hidden = true;
+      els.table.hidden = false;
+    }
+
+    function percentile(values, ratio) {
+      if (!values.length) return null;
+      const sorted = [...values].sort((a, b) => a - b);
+      return sorted[Math.ceil((sorted.length - 1) * ratio)];
+    }
+
+    function round(value) {
+      return Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
+    }
+
+    async function measure(url, timeoutMs) {
+      const controller = new AbortController();
+      activeControllers.add(controller);
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const started = performance.now();
+      try {
+        const target = new URL(url);
+        target.searchParams.set('_line_test', `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+        await fetch(target.href, {
+          method: 'GET',
+          mode: 'no-cors',
+          cache: 'no-store',
+          credentials: 'omit',
+          redirect: 'follow',
+          signal: controller.signal
+        });
+        return { ok: true, totalMs: round(performance.now() - started) };
+      } catch (error) {
+        return {
+          ok: false,
+          totalMs: round(performance.now() - started),
+          error: error.name === 'AbortError' ? '请求已停止或超时' : '网络请求失败'
+        };
+      } finally {
+        clearTimeout(timer);
+        activeControllers.delete(controller);
+      }
+    }
+
+    async function testUrl(url, runs, timeoutMs, sessionId) {
+      const samples = [];
+      for (let index = 0; index < runs; index += 1) {
+        if (sessionId !== currentSession) break;
+        samples.push(await measure(url, timeoutMs));
+      }
+      if (!samples.length) return null;
+      const successful = samples.filter(sample => sample.ok);
+      const totals = successful.map(sample => sample.totalMs);
+      const average = totals.length ? totals.reduce((sum, value) => sum + value, 0) / totals.length : null;
+      const jitter = totals.length > 1
+        ? totals.slice(1).reduce((sum, value, index) => sum + Math.abs(value - totals[index]), 0) / (totals.length - 1)
+        : 0;
+      return {
+        url,
+        successCount: successful.length,
+        totalCount: samples.length,
+        successRate: round((successful.length / samples.length) * 100),
+        averageMs: round(average),
+        minMs: totals.length ? round(Math.min(...totals)) : null,
+        p95Ms: round(percentile(totals, .95)),
+        jitterMs: round(jitter),
+        lastError: [...samples].reverse().find(sample => !sample.ok)?.error || null
+      };
+    }
+
+    function setBusy(busy) {
+      els.start.disabled = busy;
+      els.clear.disabled = busy;
+      els.stop.hidden = !busy;
+      els.progress.classList.toggle('active', busy);
+      els.loading.hidden = !busy;
+      if (busy) {
+        els.table.hidden = true;
+        els.empty.hidden = true;
+      }
+    }
+
+    function showEmpty(title, description) {
+      els.empty.innerHTML = `<div><strong>${escapeHtml(title)}</strong>${escapeHtml(description)}</div>`;
+      els.empty.hidden = false;
+      els.loading.hidden = true;
+      els.table.hidden = true;
+    }
+
+    async function startTest() {
+      const urls = parseUrls();
+      els.error.hidden = true;
+      if (!urls.length) {
+        els.error.textContent = '请至少输入一个测试地址。';
+        els.error.hidden = false;
+        els.urls.focus();
+        return;
+      }
+      if (urls.length > 20) {
+        els.error.textContent = '一次最多测试 20 个地址。';
+        els.error.hidden = false;
+        return;
+      }
+
+      const sessionId = ++currentSession;
+      setBusy(true);
+      els.summary.textContent = `正在测试 ${urls.length} 条线路，每条 ${els.runs.value} 次`;
+      try {
+        const ipPromise = updateExternalIp();
+        const rawResults = await Promise.all(urls.map(url => testUrl(url, Number(els.runs.value), Number(els.timeout.value), sessionId)));
+        await ipPromise;
+        if (sessionId !== currentSession) return;
+        const results = rawResults.filter(Boolean);
+        results.sort((a, b) => {
+          if (b.successRate !== a.successRate) return b.successRate - a.successRate;
+          return (a.averageMs ?? Infinity) - (b.averageMs ?? Infinity);
+        });
+        render(results);
+        const available = results.filter(result => result.successRate === 100).length;
+        const locationText = currentExternalLocation ? ` / ${currentExternalLocation}` : '';
+        const ipText = currentExternalIp ? ` / 出口 ${currentExternalIp}${locationText}` : '';
+        els.summary.textContent = `完成 ${new Date().toLocaleTimeString('zh-CN')} / ${available}/${results.length} 条完全可用${ipText}`;
+      } catch (error) {
+        if (sessionId !== currentSession) return;
+        els.error.textContent = error.message || '测试失败，请检查浏览器网络或代理设置。';
+        els.error.hidden = false;
+        els.summary.textContent = '测试未完成';
+        showEmpty('测试失败', '调整网络或代理设置后可以重新测速');
+      } finally {
+        if (sessionId === currentSession) setBusy(false);
+      }
+    }
+
+    function stopTest() {
+      currentSession += 1;
+      activeControllers.forEach(controller => controller.abort());
+      activeControllers.clear();
+      setBusy(false);
+      els.summary.textContent = '测试已停止';
+      showEmpty('已停止测速', '可以调整地址或参数后重新开始');
+    }
+
+    els.start.addEventListener('click', startTest);
+    els.stop.addEventListener('click', stopTest);
+    els.clear.addEventListener('click', () => {
+      els.urls.value = '';
+      els.tbody.innerHTML = '';
+      els.summary.textContent = '等待开始测速';
+      els.error.hidden = true;
+      showEmpty('还没有结果', '输入地址后点击“开始测速”');
+      updateUrlCount();
+      els.urls.focus();
+    });
+    els.urls.addEventListener('input', updateUrlCount);
+    els.urls.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !els.start.disabled) startTest();
+    });
+
+    updateUrlCount();
+    updateExternalIp();
+  </script>
+</body>
+</html>
